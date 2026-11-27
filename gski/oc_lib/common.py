@@ -16,6 +16,15 @@ def die(msg, code=1):
     sys.exit(code)
 
 
+def read_stdin(what="text"):
+    if sys.stdin.isatty():
+        die(f"missing {what}: pass on stdin via <<'EOF'")
+    text = sys.stdin.read().strip()
+    if not text:
+        die(f"empty {what} on stdin (pass via <<'EOF')")
+    return text
+
+
 def cut(s, n=WIDTH):
     s = " ".join(str(s or "").split())
     return s if len(s) <= n else s[: n - 1] + "…"

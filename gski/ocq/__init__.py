@@ -6,10 +6,13 @@ def register(subparsers):
     p = subparsers.add_parser("ocq", help="orchestrate opencode worker sessions")
     sub = p.add_subparsers(dest="ocq_cmd", required=True)
 
-    s = sub.add_parser("spawn", help="start worker task(s) in parallel; notifies automatically on completion")
+    s = sub.add_parser(
+        "spawn",
+        usage="gski ocq spawn <run> [--id ID] [--agent worker|builder] [--model M] [--allow RULE]... <<'EOF'",
+        help="start a worker task from stdin; notifies automatically on completion",
+    )
     s.add_argument("run")
-    s.add_argument("text", nargs="*", help="task text, one worker per argument")
-    s.add_argument("--file", help="jsonl ({task, id?, agent?, model?, allow?}) or plain lines; - for stdin")
+    s.add_argument("--id", help="explicit task id (default: next 0001, 0002, ...)")
     s.add_argument("--agent", help="worker (default) or builder")
     s.add_argument("--model", help="provider/model")
     s.add_argument("--allow", action="append", help="extra allow rule, e.g. 'shell:ssh *'")
@@ -26,10 +29,13 @@ def register(subparsers):
     s.add_argument("--chars", type=int, default=4000)
     s.set_defaults(func=cmd_show)
 
-    s = sub.add_parser("send", help="message/reopen a worker (<run> <id> <text>) or parent orchestrator (.. <text>)")
+    s = sub.add_parser(
+        "send",
+        usage="gski ocq send (<run> <id> | ..) [--queue] [--allow RULE]... <<'EOF'",
+        help="message/reopen a worker (<run> <id>) or message parent orchestrator (..) from stdin",
+    )
     s.add_argument("first", metavar="RUN_OR_PARENT", help="<run> or ..")
-    s.add_argument("second", metavar="ID_OR_TEXT", help="<id> or <text>")
-    s.add_argument("third", nargs="?", metavar="TEXT", help="<text> when sending to <run> <id>")
+    s.add_argument("second", nargs="?", metavar="ID", help="<id> when sending to <run> <id>")
     s.add_argument("--queue", action="store_true", help="deliver after current turn instead of steering")
     s.add_argument("--allow", action="append", help="grant additional allow rule to the worker session")
     s.set_defaults(func=cmd_send)

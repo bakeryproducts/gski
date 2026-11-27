@@ -89,12 +89,12 @@ gski omni generate "prompt" [--image FILE]... [--video FILE]... [--aspect-ratio 
 gski omni edit <job-id> "prompt" [--image FILE]... [--video FILE]... [--aspect-ratio 16:9|9:16] [--resolution 360p|720p|1080p|4k] [--output FILE] [--async]
 gski omni extend <job-id> ["prompt"] [--image FILE]... [--video FILE]... [--output FILE] [--async]
 gski omni list|status|wait|show|rm ...
-gski ocm start NAME "task" [--dir DIR] [--model provider/model] [--allow 'action:pattern']...
+gski ocm start NAME [--dir DIR] [--model provider/model] [--allow 'action:pattern']... <<'EOF'
 gski ocm ls [--status S...] [--all] | show NAME [--chars N] [--full]
-gski ocm send NAME "text" [--queue] [--allow 'action:pattern']... | send .. "text" | done|fail NAME [--note] | abort [NAME]
-gski ocq spawn RUN "task"... [--file F|-] [--agent worker|builder] [--model M] [--allow 'action:pattern']...
+gski ocm send NAME [--queue] [--allow 'action:pattern']... <<'EOF' | send .. <<'EOF' | done|fail NAME [--note '...'] | abort [NAME]
+gski ocq spawn RUN [--id ID] [--agent worker|builder] [--model M] [--allow 'action:pattern']... <<'EOF'
 gski ocq ls [RUN] [--status S...] | show RUN ID [--chars N]
-gski ocq send RUN ID "text" [--queue] [--allow 'action:pattern']... | send .. "text"
+gski ocq send RUN ID [--queue] [--allow 'action:pattern']... <<'EOF' | send .. <<'EOF'
 gski ocq abort RUN [ID...]
 gski ocq serve [--port 4096]   # optional; default is the opencode v2 background service
 gski solver triz [--list params|principles | -i ID -w ID | -r] | scamper [-n N] | lateral [-n N] | hats [-s SEQ | -r] | morph AXES... [-n N]

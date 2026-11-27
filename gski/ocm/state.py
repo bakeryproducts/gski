@@ -156,7 +156,7 @@ def build_prompt(name, text):
         "plan and run Round 1 directly, then report concrete results "
         "(stop early only on a genuine scope contradiction or missing permission, naming the needed --allow rule so Manager can grant it and resume).\n"
         "The question tool is disabled; upstream receives your final report automatically when all work finishes, "
-        'or mid-run messages via: gski ocm send .. "..."\n\n'
+        "or mid-run messages via: gski ocm send .. <<'EOF'\n\n"
         f"Task:\n{text}"
     )
 

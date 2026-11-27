@@ -1,4 +1,4 @@
-import json
+import fcntl
 import os
 import sys
 import time
@@ -15,7 +15,7 @@ from gski.oc_lib.api import (
     shells,
     turn_text,
 )
-from gski.oc_lib.common import cut, die
+from gski.oc_lib.common import NAME_RE, cut, die, read_stdin
 from gski.oc_lib.watch import spawn_watcher
 from gski.ocq.settle import ensure_watch
 from gski.ocq.state import (
@@ -37,38 +37,34 @@ from gski.ocq.state import (
 
 
 def cmd_spawn(args):
-    items = [{"task": t} for t in args.text]
-    if args.file:
-        with (sys.stdin if args.file == "-" else open(args.file)) as src:
-            for line in src:
-                line = line.strip()
-                if line:
-                    items.append(json.loads(line) if line.startswith("{") else {"task": line})
-    if not items:
-        die("no tasks given (pass task strings or --file)")
-    rd, cfg = ensure_run(args.run, args.allow)
-    tasks = fold(rd)
-    for it in items:
-        if not it.get("task"):
-            die(f"item without task: {it}")
-        tid = str(it.get("id") or next_id(tasks))
+    if args.run in PARENT_TARGETS or not NAME_RE.match(args.run):
+        die(f"invalid run name: {args.run}")
+    task_text = read_stdin("task")
+    lock_dir = project_root() / ".ocq" / "runs" / args.run
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    with open(lock_dir / ".spawn.lock", "a+") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        rd, cfg = ensure_run(args.run, args.allow)
+        tasks = fold(rd)
+        tid = str(args.id or next_id(tasks))
+        if not NAME_RE.match(tid):
+            die(f"invalid task id: {tid}")
         if tid in tasks:
             die(f"duplicate id: {tid}")
-        agent = it.get("agent") or args.agent or cfg.get("agent") or "worker"
-        model = it.get("model") or args.model or cfg.get("model")
-        rules, item_allow = rules_for(cfg, list(args.allow or []) + list(it.get("allow") or []))
+        agent = args.agent or cfg.get("agent") or "worker"
+        model = args.model or cfg.get("model")
+        rules, item_allow = rules_for(cfg, list(args.allow or []))
         (rd / "results" / f"{tid}.json").unlink(missing_ok=True)
         meta = {"ocq_root": str(cfg["dir"]), "run": args.run, "task": tid}
         s, used = create_session(f"ocq/{args.run}/{tid}", agent, model, rules, cfg["dir"], meta)
         now = time.time()
-        t = {"id": tid, "task": it["task"]}
+        t = {"id": tid, "task": task_text}
         send_prompt(s["id"], build_prompt(rd, args.run, t))
         model_id = used.split(" ")[0]
-        tasks[tid] = t
         append(
             rd,
             id=tid,
-            task=it["task"],
+            task=task_text,
             agent=agent,
             model=model_id,
             status="running",
@@ -80,8 +76,8 @@ def cmd_spawn(args):
             msg=None,
             notified=False,
         )
-        print(f"{tid} running {s['id']} [{agent} · {used}]")
     spawn_watcher(rd, "gski.ocq")
+    print(f"{tid} running {s['id']} [{agent} · {used}]")
 
 
 def cmd_ls(args):
@@ -126,21 +122,19 @@ def cmd_show(args):
 
 
 def cmd_send(args):
-    pos = [args.first, args.second] + ([args.third] if args.third is not None else [])
+    text = read_stdin("message")
     caller = os.environ.get("OPENCODE_SESSION_ID")
     mine = caller_task(caller) if caller else None
     if mine:
         rd, run_name, t = mine
         if args.allow:
             die("--allow is only for orchestrator -> worker")
-        if len(pos) == 2:
-            dst, text = pos
-        elif len(pos) == 3 and pos[0] == run_name:
-            _, dst, text = pos
+        if args.first in PARENT_TARGETS and args.second is None:
+            pass
+        elif args.first == run_name and args.second in PARENT_TARGETS:
+            pass
         else:
-            die("usage from worker: gski ocq send .. <text>")
-        if dst not in PARENT_TARGETS:
-            die("worker can only send to ..")
+            die("usage from worker: gski ocq send .. <<'EOF'")
         orch = load_cfg(rd).get("orchestrator")
         if not orch:
             die("no orchestrator session recorded in run.json")
@@ -148,11 +142,11 @@ def cmd_send(args):
         append(rd, id=t["id"], msg=cut(text, 300))
         print(f"{t['id']} -> .. sent")
         return
-    if len(pos) == 2 and pos[0] in PARENT_TARGETS:
+    if args.first in PARENT_TARGETS and args.second is None:
         die("not in a worker session")
-    if len(pos) != 3 or pos[1] in PARENT_TARGETS:
-        die("usage: gski ocq send <run> <id> <text>")
-    run_name, tid_arg, text = pos
+    if not args.second or args.first in PARENT_TARGETS or args.second in PARENT_TARGETS:
+        die("usage: gski ocq send <run> <id> [--queue] [--allow RULE]... <<'EOF'")
+    run_name, tid_arg = args.first, args.second
     rd = run_dir(run_name)
     cfg = load_cfg(rd)
     tasks = fold(rd)
@@ -165,7 +159,7 @@ def cmd_send(args):
     set_permissions(t["session"], agent, rules, cfg["dir"])
     rel = f".ocq/runs/{run_name}/results/{t['id']}.json"
     prompt = (
-        f'[ocq orchestrator — mid-run reply via `gski ocq send .. "..."`; '
+        "[ocq orchestrator — mid-run reply via `gski ocq send .. <<'EOF'`; "
         f'when finished, write {rel}: {{"status": "done" | "failed", "artifact": "<path or short value>", "note": "<one line>"}}]\n{text}'
     )
     delivery = "queue" if args.queue else "steer"

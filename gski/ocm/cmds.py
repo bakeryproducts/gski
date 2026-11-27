@@ -15,7 +15,7 @@ from gski.oc_lib.api import (
     try_send_synthetic,
     turn_text,
 )
-from gski.oc_lib.common import NAME_RE, cut, die, remember
+from gski.oc_lib.common import NAME_RE, cut, die, read_stdin, remember
 from gski.oc_lib.watch import fmt_dur, spawn_watcher
 from gski.ocm.settle import ensure_watch
 from gski.ocm.state import (
@@ -43,6 +43,7 @@ from gski.ocm.state import (
 def cmd_start(args):
     if args.name in PARENT_TARGETS or not NAME_RE.match(args.name):
         die(f"invalid stream name: {args.name}")
+    text = read_stdin("task")
     base = ensure_base()
     streams = fold(base)
     if args.name in streams:
@@ -56,7 +57,7 @@ def cmd_start(args):
     meta = {"ocm_root": str(base.parent), "stream": args.name}
     s, used = create_session(f"ocm/{args.name}", "orchestrator", args.model, rules_for(allow), d, meta)
     now = time.time()
-    send_prompt(s["id"], build_prompt(args.name, args.text))
+    send_prompt(s["id"], build_prompt(args.name, text))
     append(
         base,
         id=args.name,
@@ -64,7 +65,7 @@ def cmd_start(args):
         session=s["id"],
         dir=d,
         model=used,
-        task=args.text,
+        task=text,
         allow=allow,
         started=int(now),
         sent=round(now - 0.5, 3),
@@ -248,6 +249,7 @@ def cmd_show(args):
 
 
 def cmd_send(args):
+    text = read_stdin("message")
     caller = os.environ.get("OPENCODE_SESSION_ID")
     mine = caller_stream(caller) if caller else None
     if mine:
@@ -259,8 +261,8 @@ def cmd_send(args):
         mgr = read_manager(base, s)
         if not mgr:
             die("no manager session recorded in .ocm/ocm.json")
-        send_synthetic(mgr, f"[ocm/{s['id']}]\n{args.text}", f"ocm/{s['id']}")
-        append(base, id=s["id"], msg=cut(args.text, 300))
+        send_synthetic(mgr, f"[ocm/{s['id']}]\n{text}", f"ocm/{s['id']}")
+        append(base, id=s["id"], msg=cut(text, 300))
         print(f"{s['id']} -> .. sent")
         return
     if args.name in PARENT_TARGETS:
@@ -275,15 +277,15 @@ def cmd_send(args):
     set_permissions(s["session"], "orchestrator", rules_for(allow), s.get("dir"))
     was = s["status"]
     delivery = "queue" if args.queue else "steer"
-    head = '[ocm manager — mid-run reply via `gski ocm send .. "..."`]' if was == "running" else "[ocm manager]"
+    head = "[ocm manager — mid-run reply via `gski ocm send .. <<'EOF'`]" if was == "running" else "[ocm manager]"
     now = time.time()
-    send_prompt(s["session"], f"{head}\n{args.text}", delivery)
+    send_prompt(s["session"], f"{head}\n{text}", delivery)
     append(
         base,
         id=s["id"],
         status="running",
         sent=round(now - 0.5, 3),
-        message=cut(args.text, 300),
+        message=cut(text, 300),
         allow=allow,
         denied=[],
         error=None,

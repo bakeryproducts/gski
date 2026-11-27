@@ -5,9 +5,12 @@ def register(subparsers):
     p = subparsers.add_parser("ocm", help="manage opencode orchestrator streams")
     sub = p.add_subparsers(dest="ocm_cmd", required=True)
 
-    s = sub.add_parser("start", help="start an orchestrator stream; notifies automatically when reported")
+    s = sub.add_parser(
+        "start",
+        usage="gski ocm start <name> [--dir DIR] [--model M] [--allow RULE]... <<'EOF'",
+        help="start an orchestrator stream (reads task from stdin); notifies when reported",
+    )
     s.add_argument("name")
-    s.add_argument("text", help="high-level task for the orchestrator")
     s.add_argument("--dir", help="working directory for the orchestrator (default: cwd)")
     s.add_argument("--model", help="provider/model")
     s.add_argument("--allow", action="append", help="extra allow rule, e.g. 'shell:git *' or 'shell:ssh *'")
@@ -24,9 +27,12 @@ def register(subparsers):
     s.add_argument("--full", action="store_true", help="include full task prompt, allow rules, session, and dir")
     s.set_defaults(func=cmd_show)
 
-    s = sub.add_parser("send", help="message a stream (<name> <text>) or parent manager (.. <text>)")
+    s = sub.add_parser(
+        "send",
+        usage="gski ocm send <name|..> [--queue] [--allow RULE]... <<'EOF'",
+        help="message a stream (<name>) or parent manager (..) from stdin",
+    )
     s.add_argument("name")
-    s.add_argument("text")
     s.add_argument("--queue", action="store_true", help="deliver after the current turn instead of steering")
     s.add_argument("--allow", action="append", help="grant additional allow rule to the session")
     s.set_defaults(func=cmd_send)
