@@ -7,7 +7,7 @@ description: Manage opencode orchestrator sessions - align with the user on high
 
 `gski ocm` runs Orchestrator (O) sessions on the shared opencode background service so Manager (M) can drive multi-stage or long-running goals autonomously.
 
-- After aligning with the user upfront, split work into bounded stages so each stage starts in a fresh O session (`google/gemini-4-carbon` by default).
+- After aligning with the user upfront, split work into bounded stages so each stage starts in a fresh O session (`google/gemini-4-neon` by default).
 - Each `ocm start` is pre-approved execution: pass the stage goal, prior-stage context, constraints, and approved `--allow` rules; O runs its `ocq` tasks and reports back when done.
 - Never run two O streams concurrently in the same directory; use separate directories or worktrees for parallel streams.
 

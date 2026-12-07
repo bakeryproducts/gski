@@ -77,7 +77,7 @@ def cmd_start(args):
 
 def _worker_tag(t):
     a = t.get("agent") or "worker"
-    m = (t.get("model") or "hydrogen").split("/")[-1].split("#")[0].replace("gemini-4-", "")
+    m = (t.get("model") or "neon").split("/")[-1].split("#")[0].replace("gemini-4-", "")
     return f"[{a}/{m}]"
 
 

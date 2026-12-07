@@ -209,7 +209,7 @@ def short_model(t):
     a = t.get("agent")
     if a and a != "worker" and m:
         return f" [{a}/{m}]"
-    if m and m != "hydrogen":
+    if m and m != "neon":
         return f" [{m}]"
     if a and a != "worker":
         return f" [{a}]"

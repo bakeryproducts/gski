@@ -9,7 +9,7 @@ description: Orchestrate opencode worker sessions - run parallel waves across mo
 
 - Keep one `<run>` per stage/goal. Later `spawn` calls append sequential task IDs (`0001`, `0002`, ...) and share `brief.md` and `--allow` rules.
 - Tiers (all run at `high` automatically):
-  - `worker` (`google/gemini-4-hydrogen`, default): known-procedure implementation; executes strictly and reports blockers.
+  - `worker` (`google/gemini-4-neon`, default): known-procedure implementation; executes strictly and reports blockers.
   - `builder` + `google/gemini-4-carbon`: architecture, design
 - Parallelism: dispatch independent tasks together; order sequentially only on real conflicts (same files, output dependencies, shared mutable state, or resource-contending compute).
 
